@@ -1,6 +1,6 @@
 # Optimization Under Uncertainty
 
-How much capacity should a facility network install before customer demand is known? This Python and Gurobi project explores three choices. A planner can minimize expected cost, require a target probability of meeting demand, or protect against every demand vector in an uncertainty set.
+How much capacity should a facility network install before customer demand is known? This Python and Gurobi project explores three choices. A planner can minimize expected cost, meet a service target across sampled demand scenarios, or protect against all demand vectors in a specified uncertainty set. The right model depends on which of those promises the plan needs to make.
 
 Adapted from my implementation work for **IE 3056 — Optimization Under Uncertainty**. The public examples use a seeded synthetic instance. The two homework reports, original input files, and solver exports remain private.
 
@@ -24,18 +24,19 @@ With Γ = 3, the direct robust model and both cutting-plane runs agree on an inv
 | 5 | 162.50 | 12 | 3 |
 | 6 | 175.50 | 4 | 1 |
 
-## What each method measures
+## Which results can you compare?
 
-| Method | Decision criterion | Synthetic result |
-| --- | --- | ---: |
-| [Direct stochastic program](stochastic.py) | Investment plus expected service cost | 175.42 |
-| [Single-cut and multi-cut Benders](stochastic.py) | Same objective, solved by decomposition | 175.42 in 3 iterations each |
-| [Chance constraint](stochastic.py) | Investment to serve at least 90% of scenarios | 150.50 |
-| [Ellipsoidal protection](robust.py) | Investment under a covariance-based uncertainty set at 90% calibration | 177.41 |
-| [Dual reformulation and cutting planes](robust.py) | Investment with fixed routing shares at Γ = 3 | 135.50 |
-| [Column-and-constraint generation](robust.py) | Investment plus worst-case service with adaptive routing at Γ = 3 | 156.80 |
+| Planning question | Model | What the reported number includes | Result |
+| --- | --- | --- | ---: |
+| What is the least costly plan on average? | [Direct stochastic model and both Benders variants](stochastic.py) | Investment + expected service cost | 175.42 for all three |
+| What does it cost to cover at least 9 of 10 scenarios? | [90% chance constraint](stochastic.py) | Investment only | 150.50 |
+| What does it cost to protect against a covariance-based demand region? | [Ellipsoidal model](robust.py), 90% calibration | Investment only | 177.41 |
+| What if routing shares must be fixed before demand is known? | [Budgeted robust model](robust.py), Γ = 3 | Investment only | 135.50 |
+| What if routing can adapt to demand? | [Column-and-constraint generation](robust.py), Γ = 3 | Investment + worst-case service cost | 156.80 |
 
-Only compare objective values directly when the cost terms and uncertainty assumptions match. In particular, ellipsoid calibration and empirical service probability have different meanings.
+**Compare algorithms on the same model.** The direct stochastic model and both Benders variants solve the same objective, and both Benders variants took three iterations. The dual reformulation and cutting-plane variants likewise agree at each Γ in the table above.
+
+**Don't rank the planning models by these numbers.** The adaptive robust model includes service costs, so 156.80 versus 135.50 does not measure the value of adaptive routing. And with only ten equally likely scenarios, a chance target of 90% covers at least nine, while 95% requires all ten. The ellipsoid's 90% calibration sets the size of its uncertainty region; it does not guarantee 90% coverage of observed or new demand.
 
 ## Reproduce the benchmark
 
